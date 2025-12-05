@@ -1,0 +1,150 @@
+// =========================================================
+// YuanPals Database Schema v1.1 (Fixed)
+// =========================================================
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// Python 客户端生成器
+generator client_py {
+  provider = "prisma-client-py"
+  interface = "asyncio"
+}
+
+enum Language {
+  EN
+  ZH
+}
+
+enum CompatState {
+  GENERATIVE
+  BALANCED
+  CLASHING
+  DESTRUCTIVE
+}
+
+enum Rarity {
+  R
+  SR
+  SSR
+}
+
+model User {
+  id            String    @id @default(uuid())
+  
+  // 登录账号信息
+  email         String?   @unique
+  phone         String?   @unique 
+  
+  preferredLang Language  @default(ZH)
+  birthday      DateTime?
+  birthTime     String?
+  baziJson      Json?
+  
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  worldlines    Worldline[]
+  
+  // [FIX]: 删除了 authCodes AuthCode[] 
+  // 验证码表现在是独立的，不与 User 强绑定
+}
+
+model AuthCode {
+  id        String   @id @default(uuid())
+  
+  email     String?
+  phone     String?
+  
+  code      String
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  
+  createdAt DateTime @default(now())
+  
+  // 联合索引，加速查询
+  @@index([email, code])
+  @@index([phone, code])
+}
+
+model Character {
+  id              String @id @default(uuid())
+  nameI18n        Json   
+  descriptionI18n Json
+  originStoryI18n Json? 
+  roleDna         Json   
+  fateDna         Json   
+  avatarUrl       String?
+  worldlines      Worldline[]
+}
+
+model Worldline {
+  id             String      @id @default(uuid())
+  userId         String
+  characterId    String
+  driftValue     Float       @default(0.0)
+  compatState    CompatState
+  compatResult   Json?
+  lastInteractAt DateTime    @default(now())
+  user           User        @relation(fields: [userId], references: [id])
+  character      Character   @relation(fields: [characterId], references: [id])
+  messages       Message[]
+  cards          Card[]
+  vaultEntries   VaultEntry[]
+  events         EventLog[]
+  @@unique([userId, characterId])
+}
+
+model Message {
+  id          String   @id @default(uuid())
+  worldlineId String
+  sender      String
+  content     String
+  emotionTags String[]
+  createdAt   DateTime @default(now())
+  worldline   Worldline @relation(fields: [worldlineId], references: [id])
+}
+
+model VaultEntry {
+  id          String   @id @default(uuid())
+  worldlineId String
+  summaryI18n Json
+  tags        String[]
+  createdAt   DateTime @default(now())
+  worldline   Worldline @relation(fields: [worldlineId], references: [id])
+}
+
+// ... 前面的代码不变 ...
+
+model Card {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  
+  type        String   
+  title       String   
+  content     String   
+  
+  rarity      String   @default("R") 
+  element     String?  
+  imageUrl    String?  
+  // ✅ 新增：音频路径 (用于 SSR/SR 卡片配音)
+  audioUrl    String?  
+
+  createdAt   DateTime @default(now())
+}
+
+model EventLog {
+  id          String   @id @default(uuid())
+  worldlineId String
+  eventType   String
+  driftChange Float
+  createdAt   DateTime @default(now())
+  worldline   Worldline @relation(fields: [worldlineId], references: [id])
+}

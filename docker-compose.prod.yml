@@ -1,0 +1,61 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:15-alpine
+    restart: always
+    environment:
+      POSTGRES_USER: yuanpals_admin
+      POSTGRES_PASSWORD: password123
+      POSTGRES_DB: yuanpals_prod
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - app_network
+
+  backend:
+    build: ./backend
+    restart: always
+    environment:
+      DATABASE_URL: "postgresql://yuanpals_admin:password123@db:5432/yuanpals_prod?schema=public"
+      OPENAI_API_KEY: "sk-d2d2ef5b607b4fcc98073e92a3614059" # ⚠️ 请确认 Key
+      OPENAI_BASE_URL: "https://api.deepseek.com"
+      LLM_MODEL_NAME: "deepseek-chat"
+    depends_on:
+      - db
+    volumes:
+      - ./backend/static:/app/static
+    networks:
+      - app_network
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        # ⚠️ 确保这里是你的公网 IP
+        NEXT_PUBLIC_API_URL: "http://8.162.7.60/api"
+    restart: always
+    # 静态部署不需要 NODE_OPTIONS，也不需要运行时环境变量 (已经构建进去了)
+    depends_on:
+      - backend
+    networks:
+      - app_network
+
+  nginx:
+    image: nginx:alpine
+    restart: always
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf
+    depends_on:
+      - frontend
+      - backend
+    networks:
+      - app_network
+
+volumes:
+  postgres_data:
+
+networks:
+  app_network:

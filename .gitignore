@@ -1,0 +1,28 @@
+# --- System ---
+.DS_Store
+Thumbs.db
+
+# --- Node (Frontend) ---
+frontend/node_modules
+frontend/.next
+frontend/out
+frontend/build
+frontend/.env*
+!frontend/.env.example
+
+# --- Python (Backend) ---
+backend/venv
+backend/__pycache__
+backend/*.pyc
+backend/.env
+backend/static/*.mp3  # 不提交生成的语音文件
+backend/db.sqlite     # 如果有本地库
+backend/prisma/dev.db
+
+# --- Docker / Deploy ---
+.env
+docker-compose.override.yml
+
+# --- IDE ---
+.vscode
+.idea

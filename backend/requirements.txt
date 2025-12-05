@@ -1,0 +1,8 @@
+quart
+quart-cors
+hypercorn
+prisma
+openai
+python-dotenv
+edge-tts
+lunar-python

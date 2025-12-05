@@ -1,0 +1,121 @@
+// backend/prisma/schema.prisma
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider             = "prisma-client-py"
+  interface            = "asyncio"
+  recursive_type_depth = 5
+}
+
+// --- 用户 ---
+model User {
+  id          String   @id @default(uuid())
+  phone       String?  @unique
+  email       String?  @unique
+  nickname    String?
+  avatarUrl   String?
+  
+  birthDate   DateTime?
+  birthTime   String?
+  element     String?   
+  language    String   @default("ZH")
+  // ✅ 新增：灵石 (虚拟货币)，默认送 1000 用于测试
+  spiritStones Int      @default(1000)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  role        Role?
+  worldLine   WorldLineProgress?
+  messages    Message[]      
+  memories    VaultMemory[]
+  cards       Card[]         // ✅ 新增：关联卡片
+}
+
+// --- 验证码 ---
+model AuthCode {
+  id        String   @id @default(uuid())
+  phone     String?
+  email     String?
+  code      String
+  expiresAt DateTime 
+  createdAt DateTime @default(now())
+}
+
+// --- 角色 ---
+model Role {
+  id          String   @id @default(uuid())
+  userId      String   @unique
+  user        User     @relation(fields: [userId], references: [id])
+  
+  name        String   
+  sourceWork  String   
+  avatarUrl   String?
+  birthDate   DateTime? 
+  element     String?   
+  personality String    
+  worldview   String?   
+  speechStyle String?   
+  catchphrases String[] 
+
+  bondLevel    Int      @default(1) 
+  bondScore    Int      @default(0) 
+  memoryIndex  String?  
+}
+
+// --- 世界线 ---
+model WorldLineProgress {
+  id            String   @id @default(uuid())
+  userId        String   @unique
+  user          User     @relation(fields: [userId], references: [id])
+  
+  currentChapter String  @default("0") 
+  emotionNode    String? 
+  relationNode   String? 
+  growthNode     String? 
+  driftValue     Int     @default(0) 
+  
+  updatedAt      DateTime @updatedAt
+}
+
+// --- 消息 ---
+model Message {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  sender    String   
+  content   String   
+  createdAt DateTime @default(now())
+}
+
+// --- 记忆 ---
+model VaultMemory {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  summary   String   
+  emotions  String[] 
+  createdAt DateTime @default(now())
+}
+
+// --- ✅ 新增：卡片资产 ---
+model Card {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  
+  type        String   // "FATE"(命理), "BOND"(星缘), "EVENT"(剧情), "CANON"(正史)
+  title       String   // 卡片标题
+  content     String   // 卡片文案
+  
+  // 视觉属性
+  rarity      String   @default("R") // R, SR, SSR
+  element     String?  // 关联五行属性 (用于显示背景色)
+  imageUrl    String?  // 未来扩展：AI 生成的卡面图
+  // 👇 必须确认有这一行
+  audioUrl    String?
+  createdAt   DateTime @default(now())
+}

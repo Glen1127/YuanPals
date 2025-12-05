@@ -1,0 +1,38 @@
+#!/bin/bash
+
+# --- 配置区 ---
+SERVER_IP="8.162.7.60"
+SERVER_USER="root"
+# 注意：根据之前的修正，路径是双层结构
+SERVER_PATH="/root/yuanpals/YuanPals"
+
+echo "🚀 开始部署到 $SERVER_IP ..."
+
+# 1. 同步代码 (排除配置文件)
+# 注意：这里排除了 docker-compose.yml，防止把本地开发配置传上去
+rsync -avz --delete \
+    --exclude 'node_modules' \
+    --exclude 'venv' \
+    --exclude '.git' \
+    --exclude '.next' \
+    --exclude '.vscode' \
+    --exclude '__pycache__' \
+    --exclude '.env' \
+    --exclude 'docker-compose.yml' \
+    --exclude 'docker-compose.prod.yml' \
+    ./ $SERVER_USER@$SERVER_IP:$SERVER_PATH/
+
+echo "✅ 代码同步完成"
+
+# 2. 上传生产环境配置 (偷梁换柱)
+# 把本地的 prod 配置传上去，并重命名为标准文件名，这样服务器上的 docker 命令就能直接识别
+scp docker-compose.prod.yml $SERVER_USER@$SERVER_IP:$SERVER_PATH/docker-compose.yml
+scp nginx.conf $SERVER_USER@$SERVER_IP:$SERVER_PATH/nginx.conf
+
+echo "✅ 生产配置更新完成"
+
+# 3. 远程重构与重启
+echo "🔄 正在服务器上重构服务..."
+ssh $SERVER_USER@$SERVER_IP "cd $SERVER_PATH && docker compose up -d --build"
+
+echo "🎉 部署成功！"
