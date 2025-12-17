@@ -6,3 +6,5 @@ openai
 python-dotenv
 edge-tts
 lunar-python
+httpx
+apscheduler

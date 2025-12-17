@@ -1,16 +1,32 @@
-# 🟢 商業化優化版：純靜態託管
-# 我們不再在伺服器上構建，而是直接複製本地生成好的 out/ 文件夾
-# 這將極大節省伺服器的 CPU 和內存
+# 🔴 阶段 1：构建 (升级到 Node 20，满足 Next.js 需求)
+FROM docker.m.daocloud.io/library/node:20-alpine AS builder
 
-FROM nginx:alpine
+WORKDIR /app
 
-# 1. 複製本地構建好的靜態文件到 Nginx 目錄
-# 注意：這要求我們在 deploy.sh 裡先執行 npm run build
-COPY out /usr/share/nginx/html
+# 设置 npm 淘宝源/腾讯源 (可选，但推荐)
+RUN npm config set registry https://registry.npmmirror.com
 
-# 2. 複製 Nginx 配置 (路由重寫)
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY package*.json ./
+RUN npm install
+
+COPY . .
+
+# 注入环境变量 (确保构建时能读到 API 地址)
+# 注意：这里写的 localhost 是给构建用的，实际运行时如果有变动需在 docker-compose 里覆盖
+ENV NEXT_PUBLIC_API_URL=http://127.0.0.1:5000/api
+RUN npm run build
+
+# 🔴 阶段 2：运行 (同样升级到 Node 20)
+FROM docker.m.daocloud.io/library/node:20-alpine AS runner
+WORKDIR /app
+
+ENV NODE_ENV production
+
+# 复制构建产物 (Standalone 模式)
+COPY --from=builder /app/public ./public
+COPY --from=builder /app/.next/static ./.next/static
+COPY --from=builder /app/.next/standalone ./
 
 EXPOSE 3000
 
-CMD ["nginx", "-g", "daemon off;"]
+CMD ["node", "server.js"]

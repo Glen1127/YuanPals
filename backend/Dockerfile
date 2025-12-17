@@ -1,12 +1,14 @@
-FROM python:3.9-slim
+# 🔴 核心修改：使用 DaoCloud 国内镜像源加速 Python 下载
+FROM docker.m.daocloud.io/library/python:3.9-slim
 
 WORKDIR /app
 
-# 阿里云源加速
+# 换源加速 pip 安装
 RUN sed -i 's/deb.debian.org/mirrors.aliyun.com/g' /etc/apt/sources.list.d/debian.sources \
     && pip config set global.index-url https://mirrors.aliyun.com/pypi/simple/ \
     && pip config set global.trusted-host mirrors.aliyun.com
 
+# 安装系统依赖
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
     && rm -rf /var/lib/apt/lists/*
@@ -16,10 +18,10 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
 
+# 生成 Prisma Client
 RUN python -m prisma generate
 
 EXPOSE 5000
 
-# ✅ 核心修复：增加 --keep-alive 和 --timeout 参数
-# 设置为 300秒 (5分钟)，给 DeepSeek 和 TTS 足够的生成时间
-CMD ["hypercorn", "app:app", "--bind", "0.0.0.0:5000", "--keep-alive", "300", "--worker-class", "asyncio"]
+# 启动命令 (关闭重载器，确保稳定退出)
+CMD ["hypercorn", "app:app", "--bind", "0.0.0.0:5000", "--workers", "1", "--keep-alive", "5"]

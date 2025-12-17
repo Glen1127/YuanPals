@@ -1,0 +1,24 @@
+{
+  "Common": {
+    "appName": "元伴",
+    "slogan": "鏈接你的命運",
+    "loading": "加載中..."
+  },
+  "Login": {
+    "tabPhone": "手機",
+    "tabEmail": "郵箱",
+    "placeholderPhone": "+86 138...",
+    "placeholderEmail": "name@example.com",
+    "placeholderCode": "驗證碼",
+    "btnCode": "獲取驗證碼",
+    "btnCodeSent": "已發送",
+    "btnLogin": "開啟召喚 / 登錄",
+    "footer": "世界線協議 v2.1 • 安全等級：最高",
+    "toastMissing": "目標缺失：請輸入手機號或郵箱。",
+    "toastSent": "靈力傳輸成功：驗證碼已發送。",
+    "toastMissingCreds": "觸媒不足：請完整填寫賬號和驗證碼。",
+    "toastSuccess": "鏈接建立：歡迎來到元伴。",
+    "toastFail": "儀式失敗",
+    "toastDeny": "拒絕訪問"
+  }
+}

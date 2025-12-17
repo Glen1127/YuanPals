@@ -1,26 +1,31 @@
 import type { NextConfig } from "next";
+import createNextIntlPlugin from 'next-intl/plugin';
 
-// ✅ 移除显式类型注解，避免 TS 报错
-const nextConfig = {
-  // 1. 核心修改：开启静态导出
-  // 这会生成一个 out/ 文件夹，里面全是纯静态文件
-  output: "export",
+const withNextIntl = createNextIntlPlugin();
 
-  // 2. 静态模式不支持 Next.js 图片优化，必须关闭
-  images: {
-    unoptimized: true,
-  },
+// 1. 定义一个扩展接口，允许 eslint 和 typescript 字段存在
+// 这样既满足了 NextConfig 的标准，又允许这些特定字段
+interface ExtendedNextConfig extends NextConfig {
+  eslint?: {
+    ignoreDuringBuilds?: boolean;
+  };
+  typescript?: {
+    ignoreBuildErrors?: boolean;
+  };
+  output?: "standalone" | "export";
+}
 
-  // 3. 关闭压缩 (交给 Nginx 做)
-  compress: false,
-
-  // 4. 忽略构建检查
+// 2. 使用这个扩展类型
+const nextConfig: ExtendedNextConfig = {
+  output: "standalone",
+  
   eslint: {
     ignoreDuringBuilds: true,
   },
   typescript: {
     ignoreBuildErrors: true,
-  },
+  }
 };
 
-export default nextConfig;
+// 3. 导出 (withNextIntl 内部会处理类型兼容)
+export default withNextIntl(nextConfig);

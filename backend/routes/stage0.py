@@ -5,6 +5,7 @@ from prisma.types import RoleCreateInput, RoleUpdateInput, CardCreateInput
 
 from database import db
 from engines.fate_engine import fate_engine
+from config.feature_flags import resolve_feature_flags
 
 stage0_bp = Blueprint('stage0', __name__, url_prefix='/api/stage0')
 
@@ -16,20 +17,36 @@ async def summon_role() -> Any:
     uid = data.get('uid')
     name = data.get('name')
     source_work = data.get('sourceWork')
-    birth_date_str = data.get('birthDate') 
+    birth_date_str = data.get('birthDate')
     personality = data.get('personality')
 
-    if not all([uid, name, source_work, birth_date_str]):
+    if not all([uid, name, source_work]):
         return jsonify({'error': 'Missing fields'}), 400
-    
+
     # 显式断言类型，消除 Pylance 报错
-    if not isinstance(uid, str) or not isinstance(name, str) or not isinstance(source_work, str) or not isinstance(birth_date_str, str):
+    if not isinstance(uid, str) or not isinstance(name, str) or not isinstance(source_work, str):
          return jsonify({'error': 'Invalid types'}), 400
 
     try:
-        birth_dt = datetime.strptime(f"{birth_date_str} 12:00:00", "%Y-%m-%d %H:%M:%S")
-        fate_result = fate_engine.calculate_bazi(birth_dt)
-        role_element = fate_result['dominant'] 
+        flags = await resolve_feature_flags(uid, "", None)
+        use_fate = flags.enable_fate and not flags.pure_chat
+
+        birth_dt = None
+        role_element = "无"
+        fate_result = None
+
+        if use_fate:
+            if not birth_date_str or not isinstance(birth_date_str, str):
+                return jsonify({'error': 'Missing birthDate for fate-enabled flow'}), 400
+            birth_dt = datetime.strptime(f"{birth_date_str} 12:00:00", "%Y-%m-%d %H:%M:%S")
+            fate_result = fate_engine.calculate_bazi(birth_dt)
+            role_element = fate_result['dominant'] 
+        else:
+            # 纯净模式下允许无生辰，默认日期
+            if birth_date_str and isinstance(birth_date_str, str):
+                birth_dt = datetime.strptime(f"{birth_date_str} 12:00:00", "%Y-%m-%d %H:%M:%S")
+            else:
+                birth_dt = datetime.strptime("2000-01-01 12:00:00", "%Y-%m-%d %H:%M:%S")
         
         # 1. 存 Role
         create_data: RoleCreateInput = {
@@ -55,24 +72,22 @@ async def summon_role() -> Any:
             data={'create': create_data, 'update': update_data}
         )
 
-        # 2. ✅ 存 Card (命理人格卡)
-        card_summary = f"八字[{fate_result['bazi']['year']}...]，五行{role_element}旺。"
-        
-        # 检查是否已存在，避免重复刷
-        existing_card = await db.card.find_first(where={'userId': uid, 'type': 'FATE'})
-        if not existing_card:
-            await db.card.create(data={
-                'user': {'connect': {'id': uid}},
-                'type': 'FATE',
-                'title': '命理人格卡',
-                'content': card_summary,
-                'rarity': 'R',
-                'element': role_element
-            })
+        response_payload: Dict[str, Any] = {'message': 'Summoning successful'}
 
-        return jsonify({
-            'message': 'Summoning successful',
-            'card': {
+        # 2. ✅ 存 Card (命理人格卡) 仅在启用命理时生成
+        if use_fate and fate_result:
+            card_summary = f"八字[{fate_result['bazi']['year']}...]，五行{role_element}旺。"
+            existing_card = await db.card.find_first(where={'userId': uid, 'type': 'FATE'})
+            if not existing_card:
+                await db.card.create(data={
+                    'user': {'connect': {'id': uid}},
+                    'type': 'FATE',
+                    'title': '命理人格卡',
+                    'content': card_summary,
+                    'rarity': 'R',
+                    'element': role_element
+                })
+            response_payload['card'] = {
                 'title': '命理人格卡',
                 'roleName': role.name,
                 'element': role.element, 
@@ -81,7 +96,8 @@ async def summon_role() -> Any:
                 'scores': fate_result['scores'],
                 'summary': card_summary
             }
-        })
+
+        return jsonify(response_payload)
 
     except Exception as e:
         print(f"❌ Error: {e}")

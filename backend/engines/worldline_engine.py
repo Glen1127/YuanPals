@@ -5,16 +5,15 @@ from prisma.types import CardCreateInput
 
 from database import db
 from engines.llm_engine import llm_engine
-# ✅ 引入声音引擎
-from engines.voice_engine import voice_engine
+# from engines.voice_engine import voice_engine 
 
 class WorldlineEngine:
     """
     YuanPals 剧情推进核心
     """
     
-    # 为了测试方便，你可以把这个值调小 (例如 30)
-    DRIFT_THRESHOLD = 50 
+    # 调试期阈值设低一点，方便触发
+    DRIFT_THRESHOLD = 20 
     DRIFT_INCREMENT = 10 
 
     async def process_interaction(self, uid: str) -> Dict[str, Any]:
@@ -27,57 +26,69 @@ class WorldlineEngine:
                 'currentChapter': "1"
             })
 
+        # 1. 先计算新值
         new_drift = progress.driftValue + self.DRIFT_INCREMENT
         triggered_event = None
         
+        # 2. 🔥 核心修复：如果触发，立即重置数据库中的 Drift，防止并发重复触发
         if new_drift >= self.DRIFT_THRESHOLD:
-            print(f"🌊 Worldline Triggered for User {uid}!")
-            route = await self._determine_route(uid)
-            event_content = await self._generate_event_content(uid, route)
-            new_drift = 0 
+            print(f"🌊 Worldline Triggered for User {uid}! Locking drift...")
             
-            title_map = {
-                "情绪线": "静谧回响",
-                "人际线": "羁绊之结",
-                "成长线": "破晓时刻"
-            }
-            title = f"{title_map.get(route, '命运共鸣')}"
-            rarity = "SR"
+            # 先把 drift 清零存库 (锁死状态)
+            await db.worldlineprogress.update(
+                where={'id': progress.id},
+                data={'driftValue': 0} 
+            )
             
-            role = await db.role.find_unique(where={'userId': uid})
-            element = role.element if role else "无"
+            # 然后再慢慢生成剧情 (耗时操作)
+            try:
+                route = await self._determine_route(uid)
+                event_data = await self._generate_interactive_event(uid, route)
+                
+                # audio_url = await voice_engine.generate_voice(event_data['narrative'], "female")
+                audio_url = None
 
-            # ✅ 新增：生成语音
-            print("🎙️ Generating Voice...")
-            # 简单判断性别，这里默认用女声，你可以根据 role.name 或 personality 扩展逻辑
-            audio_url = await voice_engine.generate_voice(event_content, "female")
+                title_map = {"情绪线": "静谧回响", "人际线": "羁绊之结", "成长线": "破晓时刻"}
+                title = f"{title_map.get(route, '命运共鸣')}"
+                
+                role = await db.role.find_unique(where={'userId': uid})
+                element = role.element if role else "无"
 
-            card_data: CardCreateInput = {
-                'user': {'connect': {'id': uid}},
-                'type': 'EVENT',
-                'title': title,
-                'content': event_content,
-                'rarity': rarity,
-                'element': element,
-                'audioUrl': audio_url # 存入数据库
-            }
-            
-            saved_card = await db.card.create(data=card_data)
-            print(f"💾 Card Saved with Audio: {saved_card.id}")
+                card_data: CardCreateInput = {
+                    'user': {'connect': {'id': uid}},
+                    'type': 'STORY',
+                    'title': title,
+                    'content': event_data['narrative'],
+                    'rarity': "SR",
+                    'element': element,
+                    'audioUrl': audio_url
+                }
+                
+                saved_card = await db.card.create(data=card_data)
 
-            triggered_event = {
-                "id": saved_card.id,
-                "route": route,
-                "content": event_content,
-                "title": title,
-                "rarity": rarity,
-                "audioUrl": audio_url # 返回给前端
-            }
+                triggered_event = {
+                    "id": saved_card.id,
+                    "route": route,
+                    "title": title,
+                    "narrative": event_data['narrative'],
+                    "choices": event_data['choices'],
+                    "audioUrl": audio_url
+                }
+                
+                # 此时不需要再更新 drift 了，因为前面已经清零了
+                # 但我们需要把 new_drift 设为 0 返回给前端
+                new_drift = 0
 
-        await db.worldlineprogress.update(
-            where={'id': progress.id},
-            data={'driftValue': new_drift}
-        )
+            except Exception as e:
+                print(f"❌ Worldline Gen Failed: {e}")
+                # 如果生成失败，把 drift 加回去？或者就这样算了，避免死循环
+        
+        else:
+            # 没触发剧情，正常累加
+            await db.worldlineprogress.update(
+                where={'id': progress.id},
+                data={'driftValue': new_drift}
+            )
 
         return {
             "current_drift": new_drift,
@@ -86,22 +97,14 @@ class WorldlineEngine:
         }
 
     async def _determine_route(self, uid: str) -> str:
-        memories = await db.vaultmemory.find_many(
-            where={'userId': uid},
-            order={'createdAt': 'desc'},
-            take=10
-        )
-        
+        memories = await db.vaultmemory.find_many(where={'userId': uid}, order={'createdAt': 'desc'}, take=10)
         tags: List[str] = []
         for mem in memories:
-            if mem.emotions:
-                tags.extend(mem.emotions)
-            
+            if mem.emotions: tags.extend(mem.emotions)
         if not tags: return "成长线"
 
-        emotion_keywords = {'焦虑', '难过', '迷茫', '累', '痛苦', '孤独', '内耗'}
-        relation_keywords = {'吵架', '喜欢', '朋友', '父母', '同事', '爱', '在意'}
-        
+        emotion_keywords = {'焦虑', '难过', '迷茫', '累', '痛苦', '孤独'}
+        relation_keywords = {'吵架', '喜欢', '朋友', '父母', '同事', '爱'}
         counts = Counter(tags)
         score_emotion = sum(counts[k] for k in counts if k in emotion_keywords)
         score_relation = sum(counts[k] for k in counts if k in relation_keywords)
@@ -110,31 +113,33 @@ class WorldlineEngine:
         elif score_relation > score_emotion: return "人际线"
         else: return "成长线"
 
-    async def _generate_event_content(self, uid: str, route: str) -> str:
+    async def _generate_interactive_event(self, uid: str, route: str) -> Dict[str, Any]:
         role = await db.role.find_unique(where={'userId': uid})
         role_name = role.name if role else "TA"
-        
-        route_guide = ""
-        if route == "情绪线":
-            route_guide = "描述在低谷时的治愈瞬间。"
-        elif route == "人际线":
-            route_guide = "描述关系拉近的瞬间。"
-        else:
-            route_guide = "描述用户成长的闪光点。"
-
         prompt = f"""
-        Creative Writing Task: Capturing a Fated Moment
+        # Task: Interactive Visual Novel Generation
         身份：{role_name}。
-        任务：写一段【{route}】的剧情卡片文案。
-        {route_guide}
-        要求：
-        1. 极具文学感，深情。
-        2. 感官描写丰富。
-        3. 字数：80字以内（方便生成语音）。
-        4. 直接输出文案，不要标题。
+        路线：【{route}】。
+        请生成一段简短的"视觉小说"剧情片段。
+        # Output JSON Format:
+        {{
+            "narrative": "剧情旁白(80字内)",
+            "choices": [
+                {{"text": "选项A(动作/语言)", "effect": "bonding_up"}},
+                {{"text": "选项B(动作/语言)", "effect": "growth_up"}}
+            ]
+        }}
         """
-        
-        content = await llm_engine.simple_chat(prompt)
-        return content or "命运的齿轮开始转动..."
+        try:
+            response = await llm_engine.client.chat.completions.create(
+                model=llm_engine.model,
+                messages=[{"role": "user", "content": prompt}],
+                temperature=0.8,
+                response_format={"type": "json_object"}
+            )
+            return json.loads(response.choices[0].message.content)
+        except Exception as e:
+            print(f"❌ Story Gen Error: {e}")
+            return {"narrative": "命运的迷雾...", "choices": [{"text": "继续", "effect": "growth"}]}
 
 worldline_engine = WorldlineEngine()

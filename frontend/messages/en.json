@@ -1,0 +1,98 @@
+{
+  "Common": {
+    "appName": "YuanPals",
+    "slogan": "Connect to your Destiny",
+    "loading": "Loading...",
+    "error": "Error Occurred",
+    "retry": "Retry"
+  },
+  "Login": {
+    "tabPhone": "Phone",
+    "tabEmail": "Email",
+    "placeholderPhone": "+1 234...",
+    "placeholderEmail": "name@example.com",
+    "placeholderCode": "Verification Code",
+    "btnCode": "Send Code",
+    "btnCodeSent": "Sent",
+    "btnLogin": "SUMMON / LOGIN",
+    "footer": "World Line Protocol v2.1 • Security Level: Maximum",
+    "toastMissing": "Target Missing: Please enter phone or email.",
+    "toastSent": "Mana Transferred: Code sent.",
+    "toastMissingCreds": "Catalyst Insufficient: Please fill in all fields.",
+    "toastSuccess": "Link Established: Welcome to YuanPals.",
+    "toastFail": "Ritual Failed",
+    "toastDeny": "Access Denied"
+  },
+  "Onboarding": {
+    "title": "Fate Summon",
+    "subtitle": "Fate Matrix Initialization",
+    "revealTitle": "Destiny Revealed",
+    "revealSubtitle": "The Fate Card Reveals...",
+    "btnContinue": "Go to Altar",
+    "labelName": "True Name",
+    "labelSource": "Origin World",
+    "labelBirthday": "Date of Birth (Core)",
+    "labelPersonality": "Personality (Optional)",
+    "btnSummon": "Draw Circle",
+    "toastSuccess": "Spirit Responded",
+    "toastFail": "Ritual Interrupted"
+  },
+  "Stage1": {
+    "title": "Soul Binding",
+    "subtitle": "Two souls connected by fate",
+    "labelBirthday": "Your Birthday",
+    "labelTime": "Birth Time (Optional)",
+    "btnBind": "Form Contract",
+    "toastSuccess": "Contract Established!",
+    
+    "resultTitle": "Destiny Revealed",
+    "resultSubtitle": "Fate Resonance Calculation Complete",
+    "compatibility": "Compatibility",
+    "btnEnter": "Enter World",
+    
+    "toastMissingTitle": "Info Missing",
+    "toastMissingDesc": "Birthday is required to calculate fate.",
+    "toastErrorTitle": "Ritual Interrupted",
+    "toastErrorDesc": "Connection unstable, please try again."
+  },
+  "Dashboard": {
+    "title": "YuanPals",
+    "subtitle": "TERMINAL V2.2 • ONLINE",
+    "welcome": "Morning, ",
+    "analyzing": "Observing Stars...",
+    "missionTag": "Current Mission",
+    "stage0_title": "Stage 0: Summoning",
+    "stage0_desc": "Soul void detected. Proceed to the altar to summon your destined one.",
+    "stage1_title": "Stage 1: Binding",
+    "stage1_desc": "Character ready. Enter your birth details to calculate your bond.",
+    "stage2_title": "Stage 2: Resonance",
+    "stage2_desc": "Bond established. The elements align, go chat with them.",
+    "btnContinue": "Continue Ritual",
+    "btnChat": "Enter World (Chat)",
+    "statsDrift": "Drift Value",
+    "statsBond": "Bond Level",
+    "statsFate": "Fate Weather"
+  },
+  "Chat": {
+    "online": "ONLINE",
+    "linkStable": "LINK STABLE",
+    "drift": "Drift Resonance",
+    "placeholder": "Enter your thoughts...",
+    "dialogTitle": "World Line Divergence",
+    "btnCollect": "Collect Memory (SSR)",
+    "btnReplay": "Replay Voice"
+  },
+  "Gallery": {
+    "title": "Fate Gallery",
+    "collected": "Collected",
+    "empty": "Star Map Closed",
+    "emptyDesc": "Destiny's path is not yet visible. Chat to trigger your first bond node."
+  },
+  "Gacha": {
+    "title": "Fate Wish",
+    "subtitle": "Spend Spirit Stones to connect with parallel worlds",
+    "drawing": "Stars Aligning...",
+    "btnDraw": "Wish x1",
+    "btnAgain": "Wish Again"
+  }
+}

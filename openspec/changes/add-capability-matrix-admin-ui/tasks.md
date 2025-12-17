@@ -1,0 +1,6 @@
+- [x] 数据层：为能力覆盖与套餐新增 Prisma 模型（Plan/UserPlan/CapabilityOverride）并迁移；LiteMemory 表（EmotionLog/FactCandidate）。
+- [x] FeatureResolver：合并 Global→Plan→User→Role 覆盖，处理依赖（memos 包含 lite，worldline.hard 覆盖 soft），输出 FeatureFlags。
+- [x] 后端 API：/api/admin/capabilities/*（defs、overrides get/upsert/batch、resolve、plans CRUD、user-plan 绑定、用户/角色列表），附带 X-Admin-Token 校验。
+- [x] 前端管理页：/admin/capabilities 显示能力列表、用户/角色/套餐选择与搜索、开关编辑、一键保存、解析结果展示。
+- [x] 登录注册：要求唯一昵称并前端收集；后台用户列表使用真实用户数据。
+- [x] 文档：新增/更新 openspec 说明。

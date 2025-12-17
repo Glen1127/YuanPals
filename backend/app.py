@@ -12,50 +12,66 @@ from routes.stage1 import stage1_bp
 from routes.chat import chat_bp
 from routes.user import user_bp
 from routes.gacha import gacha_bp
-# 初始化应用，指定 static 文件夹
-app = Quart(__name__, static_folder='static')
-app = cors(app, allow_origin="*") 
-app.json.ensure_ascii = False # type: ignore
+from routes.admin import admin_bp
+from routes.admin_capabilities import admin_caps_bp
+from engines.scheduler_engine import scheduler_engine
 
-# 注册蓝图
+app = Quart(__name__, static_folder='static')
+
+# ✅ CORS 配置修復：允許緩存控制頭部
+app = cors(
+    app, 
+    allow_origin="*", 
+    allow_headers=["Content-Type", "Authorization", "Accept", "Cache-Control", "Pragma", "X-Requested-With"],
+    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"]
+)
+
+# 註冊業務藍圖
 app.register_blueprint(auth_bp)
 app.register_blueprint(stage0_bp)
 app.register_blueprint(stage1_bp)
 app.register_blueprint(chat_bp)
 app.register_blueprint(user_bp)
 app.register_blueprint(gacha_bp)
-# --- ✅ 新增：静态文件路由 ---
+app.register_blueprint(admin_bp)
+app.register_blueprint(admin_caps_bp)
+
 @app.route('/static/<path:filename>')
 async def serve_static(filename):
     return await send_from_directory(app.static_folder, filename)
 
-# --- 生命周期 ---
 @app.before_serving
 async def startup() -> None:
     try:
-        print("🔮 Connecting to Database...")
+        print("🔮 [DB] Connecting...")
         await db.connect()
-        print("✅ Database Connected.")
+        print("✅ [DB] Connected.")
+        scheduler_engine.start()
     except Exception as e:
-        print(f"❌ Database Connection Failed: {e}")
+        print(f"❌ [Startup Error]: {e}")
 
 @app.after_serving
 async def shutdown() -> None:
-    print("💤 Disconnecting from Database...")
-    if db.is_connected():
-        await db.disconnect()
-    print("✅ Database Disconnected.")
+    print("🔻 [System] Finalizing cleanup...")
+    try:
+        scheduler_engine.stop()
+        if db.is_connected():
+            await db.disconnect()
+    except:
+        pass
 
 @app.route('/')
 async def index():
-    return {"status": "YuanPals Backend Online", "version": "Phase-14-Voice"}
+    return {"status": "YuanPals Backend Online", "version": "v1.1-Soul"}
 
 if __name__ == "__main__":
-    # 确保 static 目录存在
     os.makedirs('static', exist_ok=True)
     
     config = Config()
     config.bind = ["127.0.0.1:5000"]
-    config.use_reloader = True 
-    print("🚀 YuanPals Backend Starting on http://127.0.0.1:5000")
+    config.use_reloader = False 
+
+    print("\n" + "🚀" * 5 + " YuanPals Running on 5000 " + "🚀" * 5)
+    
+    # 直接啟動，不再嘗試 Python 層面的信號捕獲，信號將由下方的 Shell 腳本接管
     asyncio.run(serve(app, config))

@@ -71,6 +71,7 @@ async def login() -> Any:
     phone: Optional[str] = data.get('phone')
     email: Optional[str] = data.get('email')
     code: Optional[str] = data.get('code')
+    nickname: Optional[str] = (data.get('nickname') or "").strip()
 
     if not code or (not phone and not email):
         return jsonify({'error': 'Missing credentials'}), 400
@@ -101,10 +102,16 @@ async def login() -> Any:
         if not user:
             print("✨ Creating new user...")
             is_new_user = True
+            if not nickname:
+                return jsonify({'error': 'nickname required for new user'}), 400
+            # 验证昵称唯一
+            existing_nick = await db.user.find_first(where={'nickname': nickname})
+            if existing_nick:
+                return jsonify({'error': 'nickname already exists'}), 409
             user_data: UserCreateInput = {
                 'phone': str(phone) if phone else None,
                 'email': str(email) if email else None,
-                'nickname': f"Seeker_{code[:3]}",
+                'nickname': nickname,
                 'language': 'ZH'  
             }
             user = await db.user.create(data=user_data)

@@ -1,0 +1,98 @@
+{
+  "Common": {
+    "appName": "元伴",
+    "slogan": "链接你的命运之星",
+    "loading": "加载中...",
+    "error": "发生错误",
+    "retry": "重试"
+  },
+  "Login": {
+    "tabPhone": "手机",
+    "tabEmail": "邮箱",
+    "placeholderPhone": "+86 138...",
+    "placeholderEmail": "name@example.com",
+    "placeholderCode": "验证码",
+    "btnCode": "获取验证码",
+    "btnCodeSent": "已发送",
+    "btnLogin": "开启召唤 / 登录",
+    "footer": "世界线协议 v2.1 • 安全等级：最高",
+    "toastMissing": "目标缺失：请输入手机号或邮箱。",
+    "toastSent": "灵力传输成功：验证码已发送。",
+    "toastMissingCreds": "触媒不足：请完整填写账号和验证码。",
+    "toastSuccess": "链接建立：欢迎来到元伴。",
+    "toastFail": "仪式失败",
+    "toastDeny": "拒绝访问"
+  },
+  "Onboarding": {
+    "title": "星命召唤",
+    "subtitle": "Fate Matrix Initialization",
+    "revealTitle": "命运显现",
+    "revealSubtitle": "The Fate Card Reveals...",
+    "btnContinue": "前往星缘祭坛",
+    "labelName": "角色真名",
+    "labelSource": "来源世界",
+    "labelBirthday": "诞生日 (命理核心)",
+    "labelPersonality": "性格描述 (可选)",
+    "btnSummon": "绘制命理阵",
+    "toastSuccess": "星灵响应召唤",
+    "toastFail": "仪式中断"
+  },
+  "Stage1": {
+    "title": "星缘绑定",
+    "subtitle": "Two souls connected by fate",
+    "labelBirthday": "你的诞生日",
+    "labelTime": "出生时辰 (可选)",
+    "btnBind": "缔结契约",
+    "toastSuccess": "星缘缔结成功！",
+    
+    "resultTitle": "命运揭示",
+    "resultSubtitle": "命理共鸣演算完成",
+    "compatibility": "契合度",
+    "btnEnter": "开启世界线 (Enter World)",
+    
+    "toastMissingTitle": "信息缺失",
+    "toastMissingDesc": "计算命盘必须填写诞生日。",
+    "toastErrorTitle": "仪式中断",
+    "toastErrorDesc": "星路连接不稳定，请稍后重试。"
+  },
+  "Dashboard": {
+    "title": "元伴",
+    "subtitle": "TERMINAL V2.2 • ONLINE",
+    "welcome": "早安，",
+    "analyzing": "星象观测中...",
+    "missionTag": "当前任务",
+    "stage0_title": "Stage 0: 星命召唤",
+    "stage0_desc": "检测到灵魂空缺。请立即前往祭坛，召唤属于你的命定角色。",
+    "stage1_title": "Stage 1: 星缘绑定",
+    "stage1_desc": "角色已就位。请输入你的生辰，计算你们的命理羁绊。",
+    "stage2_title": "Stage 2: 命运共鸣",
+    "stage2_desc": "羁绊已缔结。今日五行适宜，去和TA对话吧。",
+    "btnContinue": "继续仪式",
+    "btnChat": "进入世界线 (Chat)",
+    "statsDrift": "灵力值 Drift",
+    "statsBond": "羁绊 Bond",
+    "statsFate": "命理天气"
+  },
+  "Chat": {
+    "online": "ONLINE",
+    "linkStable": "LINK STABLE",
+    "drift": "Drift Resonance",
+    "placeholder": "输入你的心声...",
+    "dialogTitle": "世界线变动",
+    "btnCollect": "收录此记忆 (SSR)",
+    "btnReplay": "重听心声"
+  },
+  "Gallery": {
+    "title": "命运图鉴",
+    "collected": "已收录",
+    "empty": "星图未启",
+    "emptyDesc": "命运的轨迹尚未显现。去和TA对话，触发你们的第一个羁绊节点吧。"
+  },
+  "Gacha": {
+    "title": "命运祈愿",
+    "subtitle": "消耗灵石，以此身灵力连接平行世界",
+    "drawing": "星辰汇聚中...",
+    "btnDraw": "祈愿一次",
+    "btnAgain": "再次祈愿"
+  }
+}

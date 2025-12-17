@@ -16,15 +16,15 @@ model User {
   id          String   @id @default(uuid())
   phone       String?  @unique
   email       String?  @unique
-  nickname    String?
+  nickname    String?  @unique
   avatarUrl   String?
   
   birthDate   DateTime?
   birthTime   String?
   element     String?   
   language    String   @default("ZH")
-  // ✅ 新增：灵石 (虚拟货币)，默认送 1000 用于测试
-  spiritStones Int      @default(1000)
+  spiritStones Int     @default(1000)
+
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -32,7 +32,19 @@ model User {
   worldLine   WorldLineProgress?
   messages    Message[]      
   memories    VaultMemory[]
-  cards       Card[]         // ✅ 新增：关联卡片
+  cards       Card[]
+  
+  // ✅ 新增：长期记忆事实
+  facts       UserFact[]
+  // ✅ 新增：预约的主动事件
+  events      ScheduledEvent[]
+  // ✅ MemOS 映射
+  memosLink   UserMemosLink?
+  // ✅ Lite 记忆
+  emotionLogs EmotionLog[]
+  factCandidates FactCandidate[]
+  // ✅ 套餐绑定
+  userPlan   UserPlan?
 }
 
 // --- 验证码 ---
@@ -64,6 +76,8 @@ model Role {
   bondLevel    Int      @default(1) 
   bondScore    Int      @default(0) 
   memoryIndex  String?  
+  emotionLogs  EmotionLog[]
+  factCandidates FactCandidate[]
 }
 
 // --- 世界线 ---
@@ -73,9 +87,6 @@ model WorldLineProgress {
   user          User     @relation(fields: [userId], references: [id])
   
   currentChapter String  @default("0") 
-  emotionNode    String? 
-  relationNode   String? 
-  growthNode     String? 
   driftValue     Int     @default(0) 
   
   updatedAt      DateTime @updatedAt
@@ -88,10 +99,12 @@ model Message {
   user      User     @relation(fields: [userId], references: [id])
   sender    String   
   content   String   
+  // ✅ 必须确认有这个字段，否则后端报错
+  type      String   @default("text") // "text", "story"
   createdAt DateTime @default(now())
 }
 
-// --- 记忆 ---
+// --- 情绪快照 (短期) ---
 model VaultMemory {
   id        String   @id @default(uuid())
   userId    String
@@ -101,21 +114,126 @@ model VaultMemory {
   createdAt DateTime @default(now())
 }
 
-// --- ✅ 新增：卡片资产 ---
+// --- 卡片 ---
 model Card {
   id          String   @id @default(uuid())
   userId      String
   user        User     @relation(fields: [userId], references: [id])
   
-  type        String   // "FATE"(命理), "BOND"(星缘), "EVENT"(剧情), "CANON"(正史)
-  title       String   // 卡片标题
-  content     String   // 卡片文案
+  type        String   
+  title       String   
+  content     String   
+  rarity      String   @default("R") 
+  element     String?  
+  imageUrl    String?  
+  audioUrl    String?  
+
+  createdAt   DateTime @default(now())
+}
+
+// --- ✅ 新增：长期事实记忆 ---
+model UserFact {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
   
-  // 视觉属性
-  rarity      String   @default("R") // R, SR, SSR
-  element     String?  // 关联五行属性 (用于显示背景色)
-  imageUrl    String?  // 未来扩展：AI 生成的卡面图
-  // 👇 必须确认有这一行
-  audioUrl    String?
+  category  String   // e.g. "偏好", "人际", "经历"
+  content   String   // e.g. "用户不喜欢吃香菜"
+  confidence Int     @default(1) // 置信度，聊得越多越准
+  
+  createdAt DateTime @default(now())
+}
+
+// --- ✅ 新增：定时/主动事件 ---
+model ScheduledEvent {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  
+  triggerAt DateTime // 触发时间
+  type      String   // "DAILY_GREETING"(早安), "FATE_WARNING"(运势提醒), "MEMORY_RECALL"(回忆杀)
+  status    String   @default("PENDING") // PENDING, PROCESSED
+  
+  context   String?  // 触发时的上下文提示
+  
+  createdAt DateTime @default(now())
+}
+
+// --- ✅ MemOS 用户映射 ---
+model UserMemosLink {
+  userId      String  @id
+  user        User    @relation(fields: [userId], references: [id])
+  memosUserId String
+  memCubeId   String
+  createdAt   DateTime @default(now())
+}
+
+// --- 系统配置开关 ---
+model FeatureFlag {
+  key       String  @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
+
+// --- 套餐定义 ---
+model Plan {
+  id        String   @id @default(uuid())
+  code      String   @unique
+  name      String
+  createdAt DateTime @default(now())
+  userPlans UserPlan[]
+}
+
+// --- 用户套餐绑定 ---
+model UserPlan {
+  id        String   @id @default(uuid())
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id])
+  planId    String
+  plan      Plan     @relation(fields: [planId], references: [id])
+  expiresAt DateTime?
+  createdAt DateTime @default(now())
+}
+
+// --- 能力覆盖（多层作用域） ---
+model CapabilityOverride {
+  id            String   @id @default(uuid())
+  scopeType     String   // GLOBAL / PLAN / USER / ROLE
+  scopeId       String
+  capabilityKey String
+  enabled       Boolean
+  meta          Json?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([scopeType, scopeId, capabilityKey])
+}
+
+// --- Lite 情绪记忆 ---
+model EmotionLog {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  roleId      String?
+  role        Role?    @relation(fields: [roleId], references: [id])
+  sourceMsgId String?
+  valence     Int
+  arousal     Int      @default(0)
+  tags        Json?
+  createdAt   DateTime @default(now())
+}
+
+// --- Lite 事实候选 ---
+model FactCandidate {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  roleId      String?
+  role        Role?    @relation(fields: [roleId], references: [id])
+  key         String
+  value       String
+  confidence  Float    @default(0.6)
+  negated     Boolean  @default(false)
+  sourceMsgId String?
   createdAt   DateTime @default(now())
 }

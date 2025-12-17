@@ -1,16 +1,42 @@
 version: '3.8'
+
 services:
-  postgres:
-    image: postgres:15-alpine
-    container_name: yuanpals_db
+  backend:
+    build: ./backend
     ports:
-      - "5432:5432"
+      - "5000:5000"
+    environment:
+      - DATABASE_URL=postgresql://yuanpals_admin:password123@postgres:5432/yuanpals_db?schema=public
+    depends_on:
+      - postgres
+    volumes:
+      - ./backend:/app
+    restart: always
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "3000:3000"
+    environment:
+      - NEXT_PUBLIC_API_URL=http://127.0.0.1:5000/api
+    depends_on:
+      - backend
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    restart: always
+
+  postgres:
+    # 🔴 核心修改：仅替换此处！使用国内 DaoCloud 镜像源，解决 TLS 超时问题
+    # 原为: image: postgres:15
+    image: docker.m.daocloud.io/library/postgres:15
     environment:
       POSTGRES_USER: yuanpals_admin
       POSTGRES_PASSWORD: password123
-      POSTGRES_DB: yuanpals_local
+      POSTGRES_DB: yuanpals_db
+    ports:
+      - "5432:5432"
     volumes:
-      - postgres_data:/var/lib/postgresql/data
-
-volumes:
-  postgres_data:
+      # ✅ 核心保留：这是我们之前做好的数据持久化配置，绝对不能丢！
+      - ./pgdata:/var/lib/postgresql/data 
+    restart: always

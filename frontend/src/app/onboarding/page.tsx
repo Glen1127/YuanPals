@@ -34,6 +34,7 @@ export default function SummoningScreen() {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
   const [uid, setUid] = useState<string | null>(null);
+  const [pureChat, setPureChat] = useState(true);
   
   // Form
   const dateInputRef = useRef<HTMLInputElement>(null);
@@ -52,6 +53,18 @@ export default function SummoningScreen() {
     else router.push("/login");
   }, [router]);
 
+  // 拉取特性开关，决定是否需要命理信息
+  useEffect(() => {
+    fetch(`${API_BASE}/admin/feature-flags`, { cache: "no-store" })
+      .then(res => res.json())
+      .then(data => {
+        const flags = data.flags || [];
+        const pure = flags.find((f: any) => f.key === "PURE_CHAT")?.value ?? true;
+        setPureChat(pure);
+      })
+      .catch(() => {});
+  }, []);
+
   // 卡片生成后自动翻转
   useEffect(() => {
     if (fateCard) {
@@ -65,8 +78,8 @@ export default function SummoningScreen() {
     // Safari 兼容：优先读取 Ref
     const rawDate = dateInputRef.current?.value || birthDate;
 
-    if (!roleName || !sourceWork || !rawDate) {
-      toast.warning("仪式未完成", { description: "请补全角色信息。" });
+    if (!roleName || !sourceWork || (!rawDate && !pureChat)) {
+      toast.warning("仪式未完成", { description: pureChat ? "请填写角色名和来源。" : "请补全角色信息。" });
       return;
     }
 
@@ -79,15 +92,20 @@ export default function SummoningScreen() {
           uid,
           name: roleName,
           sourceWork,
-          birthDate: rawDate,
+          birthDate: rawDate || null,
           personality
         }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
 
-      setFateCard(data.card);
-      toast.success("星灵响应召唤");
+      if (data.card) {
+        setFateCard(data.card);
+        toast.success("星灵响应召唤");
+      } else {
+        toast.success("角色绑定成功");
+        router.push("/dashboard");
+      }
     } catch (error) {
       // 类型守卫
       const message = error instanceof Error ? error.message : "未知错误";
@@ -213,12 +231,12 @@ export default function SummoningScreen() {
 
              <div className="space-y-2">
                 <label className="text-xs text-yellow-500/80 uppercase tracking-wider block mb-1 flex items-center gap-2">
-                   <Calendar className="w-3 h-3"/> Birthday
+                   <Calendar className="w-3 h-3"/> Birthday {pureChat && "(纯净模式可选)"}
                 </label>
                 <input 
                     ref={dateInputRef}
                     type="date" 
-                    required
+                    required={!pureChat}
                     style={{ colorScheme: "dark" }}
                     className="w-full bg-blue-950/30 border border-blue-500/30 rounded-md h-12 px-3 text-white focus:outline-none focus:border-yellow-500/50"
                     onChange={e => setBirthDate(e.target.value)} 
